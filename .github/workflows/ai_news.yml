@@ -2,7 +2,7 @@ name: Daily AI News
 
 on:
   schedule:
-    - cron: "17 5 * * *"
+    - cron: "7 5 * * *"
       timezone: "Asia/Tehran"
   workflow_dispatch: # دکمه اجرای دستی برای تست
 
@@ -19,13 +19,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install feedparser requests
-      - run: python ai_news.py
+      - name: Install translation model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          timeout 60 sh -c 'until ollama list >/dev/null 2>&1; do sleep 2; done'
+          ollama pull gemma4:e4b
+      - run: python -u ai_news.py
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
-          LLM_MODEL: ${{ vars.LLM_MODEL }}
       - name: Save sent list
         run: |
           git config user.name "news-bot"
