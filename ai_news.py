@@ -123,13 +123,26 @@ def build_messages(news):
 
 def send(text):
     r = requests.post(
-        f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendMessage",
-        json={"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text,
+        f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN'].strip()}/sendMessage",
+        json={"chat_id": os.environ["TELEGRAM_CHAT_ID"].strip(), "text": text,
               "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}},
         timeout=30,
     )
     if not r.ok:  # آدرس شامل توکن است، پس چاپش نمی‌کنیم
         raise SystemExit(f"خطای تلگرام: {r.status_code} {r.text}")
+
+
+def check_telegram():
+    """پیش از ترجمه، دسترسی ربات به گفتگو را بررسی می‌کند."""
+    base = f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN'].strip()}"
+    me = requests.get(f"{base}/getMe", timeout=30).json()
+    if not me.get("ok"):
+        raise SystemExit(f"توکن ربات نادرست است: {me.get('description')}")
+    print(f"ربات: @{me['result']['username']}")
+    r = requests.post(f"{base}/sendChatAction", timeout=30,
+                      json={"chat_id": os.environ["TELEGRAM_CHAT_ID"].strip(), "action": "typing"})
+    if not r.ok:
+        raise SystemExit(f"ربات به این گفتگو دسترسی ندارد: {r.status_code} {r.text}")
 
 
 def wait_until_six():
@@ -143,6 +156,7 @@ def wait_until_six():
 
 
 def main():
+    check_telegram()
     sent = json.loads(SENT_FILE.read_text(encoding="utf-8")) if SENT_FILE.exists() else []
     items = collect(sent)
     if not items:
