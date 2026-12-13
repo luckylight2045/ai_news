@@ -22,7 +22,8 @@ jobs:
       - name: Install translation model
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
-          timeout 60 sh -c 'until ollama list >/dev/null 2>&1; do sleep 2; done'
+          ollama serve > /tmp/ollama.log 2>&1 &
+          timeout 60 sh -c 'until ollama list >/dev/null 2>&1; do sleep 2; done' || { cat /tmp/ollama.log; exit 1; }
           ollama pull gemma4:e4b
       - run: python -u ai_news.py
         env:
